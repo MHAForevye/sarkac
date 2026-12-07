@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<meta name="description" content="SARKAÇ — gece şehrinde kementle binadan binaya sallan. Pencere kırılmadan bir sonrakine at.">
+<title>SARKAÇ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hide">
+  <div class="score"><b id="sc">0</b><span>PUAN</span></div>
+  <div class="sub"><i id="dm">0 m</i><i id="cn"><svg viewBox="0 0 24 24"><path d="M12 2l4 10-4 10-4-10z"/></svg><u id="cv">0</u></i></div>
+  <div id="bs" class="best">REKOR 0</div>
+</div>
+<div id="btns" class="hide">
+  <button id="bp" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+<div id="toast"></div>
+
+<div id="ts" class="screen on">
+  <div class="logo"><h1>SARKAÇ</h1><p class="tag">gece · kement · boşluk</p></div>
+  <div class="how">
+    <div><svg viewBox="0 0 48 48"><path d="M8 24h20M16 16l-8 8 8 8"/></svg><b>SOL</b><span>sol binaya at</span></div>
+    <div><svg viewBox="0 0 48 48"><path d="M40 24H20M32 16l8 8-8 8"/></svg><b>SAĞ</b><span>sağ binaya at</span></div>
+  </div>
+  <p class="rule">Pencere kırılmadan bir sonrakine at.<br>Aşağıda trafik var.</p>
+  <p class="go">Başlamak için dokun</p>
+  <div class="foot"><i id="tb">REKOR 0</i><button id="bs1" class="link">Ayarlar</button></div>
+</div>
+
+<div id="ov" class="screen">
+  <h2 id="ovt">DÜŞTÜN</h2>
+  <div class="res"><b id="ovs">0</b><span>PUAN</span></div>
+  <div class="row"><i id="ovd">0 m</i><i id="ovc">0 kıvılcım</i><i id="ovh">0 kanca</i></div>
+  <p id="ovb" class="newb">YENİ REKOR</p>
+  <p class="go" id="ovg">Tekrar için dokun</p>
+  <div class="foot"><i id="ovr">REKOR 0</i><button id="bs2" class="link">Ayarlar</button></div>
+</div>
+
+<div id="ps" class="screen">
+  <h2>DURAKLADI</h2>
+  <button id="br" class="big">Devam</button>
+  <button id="bq" class="big alt">Yeniden başla</button>
+  <button id="bs3" class="link">Ayarlar</button>
+</div>
+
+<div id="st" class="screen sheet">
+  <h2>AYARLAR</h2>
+  <label class="tg"><span>Ses efektleri</span><input type="checkbox" id="o_sfx"><i></i></label>
+  <label class="tg"><span>Müzik</span><input type="checkbox" id="o_mus"><i></i></label>
+  <label class="tg"><span>Ekran efektleri<small>sarsıntı, eğilme, hız çizgileri</small></span><input type="checkbox" id="o_fx"><i></i></label>
+  <label class="tg"><span>Parlama<small>neon ışık yayılımı</small></span><input type="checkbox" id="o_bl"><i></i></label>
+  <label class="tg"><span>Titreşim</span><input type="checkbox" id="o_vb"><i></i></label>
+  <label class="tg"><span>Yüksek çözünürlük</span><input type="checkbox" id="o_hq"><i></i></label>
+  <button id="bx" class="big">Tamam</button>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+/* SARKAÇ — kare çizimi: kamera takibi, olay→efekt/ses eşlemesi, katmanların sırası */
+(function(){
+'use strict';
+const SK=window.SK,gfx=SK.gfx,S=SK.S,C=SK.C,act=SK.act,fx=SK.fx,au=SK.audio,cam=gfx.cam,rd=SK.render={};
+const cl=SK.cl;
+let flash=0,flashC='255,255,255',scrapeT=0,ui=null,roll=0;
+rd.settings={fx:true,vibe:true};
+rd.bind=u=>{ui=u};
+const vib=n=>{if(rd.settings.vibe&&navigator.vibrate)try{navigator.vibrate(n)}catch(e){}};
+
+function events(){
+  const E=S.ev;
+  for(const e of E){
+    const t=e[0];
+    if(t==='throw')au.play('throw');
+    else if(t==='miss')au.play('miss');
+    else if(t==='hook'){
+      const a=e[1],saved=e[3]>.25;
+      au.play('hook');vib(14);S.shake=Math.max(S.shake,.35);
+      fx.burst('spark',a.x,a.y,a.z,10,14,.4,.06,[255,220,150],2);fx.add('ring',a.x,a.y,a.z,0,0,0,.45,2.4,[120,230,255]);
+      if(saved){au.play('save');flash=.35;flashC='255,255,255';ui&&ui.toast('KURTULDUN','save');S.shake=.8}
+      else if(e[2]>=3&&e[2]%5===0){ui&&ui.toast('SERİ ×'+e[2],'chain')}
+    }else if(t==='crack'){au.play('crack',e[2]);fx.burst('spark',e[1].x,e[1].y,e[1].z,6,8,.3,.05,[255,150,90],1);vib(8)}
+    else if(t==='break'){
+      const a=e[1];au.play('break');au.play('fall');vib([30,40,60]);S.shake=1;flash=.4;flashC='255,230,200';
+      fx.burst('glass',a.x,a.y,a.z,26,10,1.4,.28,[190,230,255],4);fx.burst('spark',a.x,a.y,a.z,16,16,.6,.07,[255,200,120],2);
+      ui&&ui.toast('PENCERE KIRILDI','warn');
+    }else if(t==='coin'){au.play('coin',S.coins);const k=e[1];fx.burst('spark',k.x,k.y,k.z,6,6,.35,.05,[255,230,140],0)}
+    else if(t==='scrape'){if(performance.now()-scrapeT>140){scrapeT=performance.now();au.play('scrape');fx.burst('spark',S.P.x+e[1]*1.2,S.P.y,S.P.z,5,9,.3,.05,[255,200,140],1)}}
+    else if(t==='die'){au.play('die');fx.burst('spark',S.P.x,8,S.P.z,40,22,.9,.09,[255,120,100],10);fx.add('ring',S.P.x,8,S.P.z,0,0,0,.8,6,[255,90,90]);vib([80,40,120]);flash=1;flashC='255,60,60';S.shake=1.4;if(ui)ui.died()}
+  }
+  E.length=0;
+}
+
+rd.frame=function(dt,T){
+  const P=S.P,V=S.V,play=S.mode==='play'&&!S.dead,spd=Math.hypot(V.x,V.y,V.z);
+  events();fx.update(dt);
+  /* kamera takibi */
+  const fall=play&&!S.rope?Math.min(1,S.fall*1.1):0,k=Math.min(1,dt*(S.dead?2:6));
+  const ready=S.mode==='ready';
+  const tz=P.z-cam.dist-(play?spd*.05:0),ty=P.y+cam.up-(fall*3),tx=P.x*.62+(ready?Math.sin(T*.5)*1.2:0);
+  cam.z+=(tz-cam.z)*Math.min(1,dt*(ready?20:9));cam.y+=(ty-cam.y)*k*.9;cam.x+=(tx-cam.x)*k*.8;
+  const basePitch=gfx.portrait?.27:.21,tp=basePitch+fall*.5+(S.dead?.15:0)+(ready?Math.sin(T*.4)*.02:0);
+  cam.pitch+=(tp-cam.pitch)*Math.min(1,dt*3);
+  cam.fov+=((1.24+Math.min(.26,spd*.0045)*(rd.settings.fx?1:0))-cam.fov)*Math.min(1,dt*3);
+  const tr=rd.settings.fx?cl(-V.x*.0055,-.1,.1):0;roll+=(tr-roll)*Math.min(1,dt*4);
+  const sh=rd.settings.fx?S.shake*.014:0,shx=(Math.random()-.5)*sh*gfx.W*.5,shy=(Math.random()-.5)*sh*gfx.H*.5;
+  flash=Math.max(0,flash-dt*2.2);
+  gfx.prep();gfx.begin(shx,shy,roll);
+  const ctx=gfx.ctx;
+  SK.scene.draw(ctx,S.t);
+  act.tokens(ctx,S.t);
+  act.anchors(ctx,S.t);
+  act.speedLines(ctx,spd);
+  act.rope(ctx,S.t);
+  if(!S.dead)act.player(ctx,S.t,ready?'ready':'play');
+  fx.draw(ctx);
+  gfx.post(flash,flashC,S.t);
+  if(ui)ui.hud(spd);
+  au.setSpeed(spd,play?1:.35);
+};
+})();
