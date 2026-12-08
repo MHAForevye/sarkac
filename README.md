@@ -14,6 +14,7 @@ Derleme yok: `index.html` doğrudan açılır.
 - Pencerenin çevresindeki halka dolu olduğu sürece güvendesin; çatlaklar arttıkça süre bitiyor.
 - Pencere kırılırken hemen başka bir pencereye kement atarsan düşüşten kurtulabilirsin.
 - Aradaki kıvılcımlar +10 puan.
+- **Pencere yığını:** aynı dikeyde 2-5 pencere sırası gelebilir. Aynı yöne art arda dokunarak tırman (sağ-sağ-sağ), tepede karşı binadaki pencereye at. Yükselişin en tepesinde (zirve) atarsan fırlatma + bonus.
 - Hız ve zorluk mesafeyle artar (pencere dayanma süresi 2.4 sn → 1.0 sn).
 
 ## Ayarlar

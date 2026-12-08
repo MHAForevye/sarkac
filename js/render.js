@@ -3,7 +3,7 @@
 'use strict';
 const SK=window.SK,gfx=SK.gfx,S=SK.S,C=SK.C,act=SK.act,fx=SK.fx,au=SK.audio,cam=gfx.cam,rd=SK.render={};
 const cl=SK.cl;
-let flash=0,flashC='255,255,255',scrapeT=0,ui=null,roll=0;
+let punch=0,flash=0,flashC='255,255,255',scrapeT=0,ui=null,roll=0;
 rd.settings={fx:true,vibe:true};
 rd.bind=u=>{ui=u};
 const vib=n=>{if(rd.settings.vibe&&navigator.vibrate)try{navigator.vibrate(n)}catch(e){}};
@@ -17,9 +17,20 @@ function events(){
     else if(t==='hook'){
       const a=e[1],saved=e[3]>.25;
       au.play('hook');vib(14);S.shake=Math.max(S.shake,.35);
-      fx.burst('spark',a.x,a.y,a.z,10,14,.4,.06,[255,220,150],2);fx.add('ring',a.x,a.y,a.z,0,0,0,.45,2.4,[120,230,255]);
+      fx.burst('spark',a.x,a.y,a.z,10,14,.4,.06,[255,220,150],2);fx.add('ring',a.x,a.y,a.z,0,0,0,.45,2.4,[255,236,200]);
       if(saved){au.play('save');flash=.35;flashC='255,255,255';ui&&ui.toast('KURTULDUN','save');S.shake=.8}
       else if(e[2]>=3&&e[2]%5===0){ui&&ui.toast('SERİ ×'+e[2],'chain')}
+    }else if(t==='climb'){
+      const a=e[1],top=e[2]===e[3]-1;
+      au.play('climb',e[2]);vib(top?[20,30,40]:18);S.shake=Math.max(S.shake,top?.9:.55);punch=Math.max(punch,top?.16:.08);
+      fx.burst('dust',a.x,a.y,a.z,top?14:9,5,.9,1.7,[0,0,0],1);fx.burst('glass',a.x,a.y,a.z,top?12:6,9,1,.22,[200,225,255],3);
+      fx.burst('spark',a.x,a.y,a.z,top?26:14,16,.45,.06,[255,214,150],3);fx.add('ring',a.x,a.y,a.z,0,0,0,.5,top?4:2.8,[255,236,200]);
+      if(top){flash=.3;flashC='255,236,205'}
+      ui&&ui.toast(top?'TEPE ×'+e[3]:'TIRMANIŞ ×'+(e[2]+1),'chain');
+    }else if(t==='launch'){
+      au.play('launch');vib([25,20,50]);flash=Math.max(flash,.35);flashC='255,236,205';punch=Math.max(punch,e[2]?.3:.2);S.shake=Math.max(S.shake,.9);
+      fx.burst('spark',S.P.x,S.P.y,S.P.z,e[2]?34:20,20,.6,.07,[255,230,170],3);fx.add('ring',S.P.x,S.P.y,S.P.z,0,0,0,.6,5,[255,240,210]);
+      ui&&ui.toast(e[2]?'ZİRVE +40':'FIRLAT','save');
     }else if(t==='crack'){au.play('crack',e[2]);fx.burst('spark',e[1].x,e[1].y,e[1].z,6,8,.3,.05,[255,150,90],1);vib(8)}
     else if(t==='break'){
       const a=e[1];au.play('break');au.play('fall');vib([30,40,60]);S.shake=1;flash=.4;flashC='255,230,200';
@@ -42,10 +53,10 @@ rd.frame=function(dt,T){
   cam.z+=(tz-cam.z)*Math.min(1,dt*(ready?20:9));cam.y+=(ty-cam.y)*k*.9;cam.x+=(tx-cam.x)*k*.8;
   const basePitch=gfx.portrait?.27:.21,tp=basePitch+fall*.5+(S.dead?.15:0)+(ready?Math.sin(T*.4)*.02:0);
   cam.pitch+=(tp-cam.pitch)*Math.min(1,dt*3);
-  cam.fov+=((1.24+Math.min(.26,spd*.0045)*(rd.settings.fx?1:0))-cam.fov)*Math.min(1,dt*3);
+  cam.fov+=((1.24+Math.min(.26,spd*.0045)*(rd.settings.fx?1:0)+(rd.settings.fx?punch:0))-cam.fov)*Math.min(1,dt*3);
   const tr=rd.settings.fx?cl(-V.x*.0055,-.1,.1):0;roll+=(tr-roll)*Math.min(1,dt*4);
   const sh=rd.settings.fx?S.shake*.014:0,shx=(Math.random()-.5)*sh*gfx.W*.5,shy=(Math.random()-.5)*sh*gfx.H*.5;
-  flash=Math.max(0,flash-dt*2.2);
+  flash=Math.max(0,flash-dt*2.2);punch=Math.max(0,punch-dt*.45);
   gfx.prep();gfx.begin(shx,shy,roll);
   const ctx=gfx.ctx;
   SK.scene.draw(ctx,S.t);

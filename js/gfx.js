@@ -83,7 +83,8 @@ function glow(rgb,sz){
 }
 function mkSprites(){
   spr.white=glow('255,244,225',64);spr.red=glow('255,52,60',64);spr.amber=glow('255,170,70',64);
-  spr.cyan=glow('70,225,255',64);spr.pink=glow('255,70,170',64);spr.green=glow('110,255,170',64);spr.violet=glow('150,110,255',64);
+  spr.cool=glow('200,225,255',64);spr.cyan=spr.pink=spr.green=spr.violet=spr.cool;
+  { /* tuğla tozu */ const k=document.createElement('canvas');k.width=k.height=64;const x=k.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'rgba(150,130,112,.9)');q.addColorStop(.6,'rgba(110,98,90,.35)');q.addColorStop(1,'rgba(90,84,80,0)');x.fillStyle=q;x.fillRect(0,0,64,64);spr.dust=k }
 }
 /* parıltıyı (x,y) merkezli r yarıçapıyla çiz — çağıran 'lighter' kipini ayarlar */
 gfx.glowAt=(s,x,y,r)=>ctx.drawImage(s,x-r,y-r,r*2,r*2);

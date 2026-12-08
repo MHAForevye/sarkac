@@ -42,6 +42,8 @@ au.play=function(n,a){
     case'scrape':hiss(.12,.3,'bandpass',2800,1200,4);break;
     case'save':tone('sine',330,990,.35,.3);tone('triangle',660,1320,.4,.2,.08);break;
     case'die':hiss(.5,.7,'lowpass',1800,80,1);tone('sine',140,30,.7,.9);tone('sawtooth',420,418,.45,.15,.15);tone('sawtooth',500,498,.45,.15,.15);break;
+    case'climb':{const b=300+Math.min(a||0,6)*90;tone('triangle',b,b*1.8,.14,.3);hiss(.08,.5,'highpass',1500,5000,1);tone('sine',120,50,.16,.5)}break;
+    case'launch':hiss(.5,.55,'bandpass',400,3800,1.5);tone('sawtooth',200,900,.35,.12);tone('sine',90,40,.3,.6);break;
     case'fall':tone('sine',1200,160,1.1,.12);break;
     case'ui':tone('triangle',520,780,.09,.15);break;
   }
