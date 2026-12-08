@@ -36,9 +36,9 @@ act.anchors=function(ctx,T){
     if(a.st===3)continue;
     if(!gfx.P(x,a.y,a.z))continue;
     const px=pt.x,py=pt.y,s=pt.s,R=Math.max(9,s*2.7);
-    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.max(0,1-dz/300);
-    gfx.glowAt(a.st===1?gfx.spr.amber:a.weak?gfx.spr.red:gfx.spr.cool,px,py,R*(a.st===1?2.2:1.5));
-    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=Math.max(0,.2*(1-dz/300));
+    gfx.glowAt(a.st===1?gfx.spr.amber:a.weak?gfx.spr.red:gfx.spr.cool,px,py,R*.8);
+    ctx.globalAlpha=1;
     if(a.st===0&&tg[a.side>0?2:1]===a){
       const k=1+.12*Math.sin(T*9),cm=a.stk&&S.rope&&S.rope.a.stk===a.stk;
       ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=Math.max(2,R*.1);
@@ -64,7 +64,7 @@ act.tokens=function(ctx,T){
   for(const t of S.tokens){
     if(t.got)continue;const dz=t.z-cam.z;if(dz<3||dz>300)continue;
     if(!gfx.P(t.x,t.y+Math.sin(T*3+t.ph)*.4,t.z))continue;
-    const r=Math.min(16,Math.max(3,pt.s*.75));gfx.glowAt(gfx.spr.amber,pt.x,pt.y,r*2.6);
+    const r=Math.min(12,Math.max(3,pt.s*.62));gfx.glowAt(gfx.spr.amber,pt.x,pt.y,r*1.5);
     ctx.fillStyle='rgba(255,236,170,.95)';ctx.beginPath();ctx.moveTo(pt.x,pt.y-r);ctx.lineTo(pt.x+r*.62,pt.y);ctx.lineTo(pt.x,pt.y+r);ctx.lineTo(pt.x-r*.62,pt.y);ctx.fill();
   }
   ctx.globalCompositeOperation='source-over';
@@ -126,20 +126,21 @@ act.player=function(ctx,T,pose){
   let rot;const tgt=r?r.a:L?L.a:null;
   if(tgt){handPos(tgt.x,tgt.y,tgt.z);gfx.P(hand.x,hand.y,hand.z);rot=Math.atan2(pt.x-px,-(pt.y-py))}
   else rot=cl(V.x*.03,-.5,.5)+Math.sin(T*3)*.03;
-  const fall=!r&&!L,climb=r&&r.a.stk&&r.age<.5,kick=Math.sin(T*(climb?14:r?5:11));
-  const run=pose==='ready'?Math.sin(T*2)*.06:0;
+  const fall=!r&&!L&&!S.grounded,climb=r&&r.a.stk&&r.age<.5,kick=Math.sin(T*(climb?14:r?5:11));
+  const crouched=pose==='crouch'||S.crouch;
+  const run=pose==='ready'?Math.sin(T*2)*.02:pose==='run'?-.035:0;
   /* bacak gecikmesi + atkı kuyruğu (yerel uzayda rüzgâr yönü) */
   lg+=(cl(-(V.x*Math.cos(rot)+V.y*Math.sin(rot))*.016,-.55,.55)-lg)*.14;
   const vx=V.x,vy=-V.y,c=Math.cos(-rot-run),n=Math.sin(-rot-run),wx=-(vx*c-vy*n),wy=-(vx*n+vy*c),wa=Math.atan2(wy+.6,wx+.01);
   for(let i=0;i<5;i++)sa[i]+=(wa+Math.sin(T*(11+i*2)+i)*.25*(.3+Math.min(1,spd/30))-sa[i])*(.32/(i*.6+1));
-  ctx.save();ctx.translate(px,py);ctx.rotate(rot+run);ctx.scale(s,s);ctx.lineCap=ctx.lineJoin='round';
+  ctx.save();ctx.translate(px,py);ctx.rotate(rot+run);ctx.scale(s,s);if(crouched)ctx.scale(1,.66);ctx.lineCap=ctx.lineJoin='round';
   /* okunurluk için yumuşak koyu hale */
   const hg=ctx.createRadialGradient(0,-.6,.2,0,-.6,2.4);hg.addColorStop(0,'rgba(2,3,8,.42)');hg.addColorStop(1,'rgba(2,3,8,0)');ctx.fillStyle=hg;ctx.fillRect(-3,-3.2,6,6.4);
   const fig=(col,e)=>{
     ctx.strokeStyle=col;ctx.fillStyle=col;
     /* bacaklar: uyluk-diz-bilek, bot */
     ctx.lineWidth=.36+e;ctx.beginPath();
-    const kx=fall?kick*.5:climb?kick*.4:kick*.2;
+    const kx=crouched?0:fall?kick*.5:climb?kick*.4:kick*.2;
     ctx.moveTo(-.17,.1);ctx.lineTo(-.26-kx+lg*.5,.82);ctx.lineTo(-.2-kx*1.4+lg,1.5);
     ctx.moveTo(.17,.1);ctx.lineTo(.28+kx+lg*.5,.8);ctx.lineTo(.2+kx*1.5+lg,1.46);ctx.stroke();
     ctx.lineWidth=.3+e;ctx.beginPath();ctx.moveTo(-.2-kx*1.4+lg,1.5);ctx.lineTo(-.34-kx*1.4+lg,1.66);ctx.moveTo(.2+kx*1.5+lg,1.46);ctx.lineTo(.36+kx*1.5+lg,1.62);ctx.stroke();
@@ -210,7 +211,7 @@ fx.draw=function(ctx){
 };
 
 /* ---------- hız çizgileri ---------- */
-const SL=[];for(let i=0;i<46;i++)SL.push({x:0,y:0,z:-999});
+const SL=[];for(let i=0;i<28;i++)SL.push({x:0,y:0,z:-999});
 act.speedLines=function(ctx,spd){
   const cam=gfx.cam,P=S.P;if(!gfx.opt.fx)return;
   const k=cl((spd-20)/40,0,1);if(k<=.02)return;
@@ -220,7 +221,7 @@ act.speedLines=function(ctx,spd){
     const len=spd*.075*(.5+(l.x*7%1+1)%1);
     if(!gfx.P(l.x,l.y,l.z))continue;const x0=pt.x,y0=pt.y,s=pt.s;
     if(!gfx.P(l.x,l.y,l.z+len))continue;
-    ctx.strokeStyle='rgba(190,215,255,'+(Math.min(.5,s*.012)*k).toFixed(3)+')';ctx.lineWidth=Math.max(.8,s*.05);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(pt.x,pt.y);ctx.stroke();
+    ctx.strokeStyle='rgba(177,196,215,'+(Math.min(.22,s*.006)*k).toFixed(3)+')';ctx.lineWidth=Math.max(.8,s*.05);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(pt.x,pt.y);ctx.stroke();
   }
 };
 act.resetLines=()=>{for(const l of SL)l.z=-999;fx.list.length=0;trail.length=0};

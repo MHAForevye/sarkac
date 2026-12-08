@@ -49,3 +49,25 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-l
 #bx{margin-top:18px}
 @media (prefers-reduced-motion:reduce){.go{animation:none}#toast.show{animation-duration:.01s}}
 @media (max-height:520px){.how,.rule{display:none}}
+
+/* SARKAÇ parkur kontrolleri — geniş dokunma alanları, sakin yüzeyler */
+#controls{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;padding:0 clamp(14px,3vw,34px);gap:14px;pointer-events:none;transition:opacity .25s;z-index:3}
+#controls.hide{opacity:0;pointer-events:none}
+.move-pad,.action-pad{display:flex;align-items:center;gap:9px;pointer-events:auto}
+#controls button{height:58px;min-width:58px;padding:0 15px;border:1px solid rgba(205,211,214,.28);border-radius:17px;background:rgba(18,23,29,.78);color:#e9e8e1;font:800 12px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.08em;box-shadow:0 6px 22px rgba(0,0,0,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:none;cursor:pointer}
+#controls button:active,#controls button.pressed{background:rgba(104,111,112,.8);border-color:rgba(225,220,205,.6);transform:translateY(1px)}
+#controls #left,#controls #right{font-size:20px;min-width:58px;padding:0}
+#controls #hook{border-color:rgba(195,165,126,.5);background:rgba(65,55,43,.82);color:#e5d4b8}
+@media(max-width:700px){
+  #controls{padding:0 12px;gap:8px;bottom:max(12px,env(safe-area-inset-bottom))}
+  .move-pad,.action-pad{gap:6px}
+  #controls button{height:52px;min-width:50px;padding:0 10px;border-radius:14px;font-size:10px}
+  #controls #left,#controls #right{min-width:48px;font-size:18px}
+}
+@media(max-width:390px){#controls button{min-width:44px;padding:0 8px}.move-pad,.action-pad{gap:5px}}
+.how{flex-wrap:wrap;justify-content:center}
+.how div{min-width:86px;padding:12px 12px}
+#hud{text-shadow:0 0 12px rgba(208,190,160,.2)}
+#toast{text-shadow:0 0 12px currentColor}
+.logo h1{filter:drop-shadow(0 0 12px rgba(208,194,165,.2))}
+#ov h2{text-shadow:0 0 18px rgba(160,75,78,.28)}

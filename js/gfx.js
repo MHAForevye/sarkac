@@ -4,9 +4,9 @@
 const SK=window.SK,gfx=SK.gfx={};
 const NEAR=.6;
 let cv,ctx,W=1,H=1,DPR=1,cp=1,sp=0,F=500,CX=0,CY=0;
-const cam=gfx.cam={x:0,y:100,z:-20,pitch:.3,fov:1.15,roll:0,dist:15,up:7};
+const cam=gfx.cam={x:0,y:100,z:-20,pitch:.18,fov:1.2,roll:0,dist:17,up:8.5};
 const pt=gfx.pt={x:0,y:0,s:0,z:0};
-gfx.opt={bloom:true,fx:true,quality:1};
+gfx.opt={bloom:false,fx:true,quality:1};
 
 gfx.init=function(canvas){
   cv=canvas;ctx=gfx.ctx=cv.getContext('2d',{alpha:false});
@@ -20,7 +20,7 @@ gfx.resize=function(){
   if(W*H*DPR*DPR>2600000)DPR=Math.max(1,Math.sqrt(2600000/(W*H)));
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
   gfx.W=W;gfx.H=H;gfx.DPR=DPR;gfx.portrait=H>W*1.1;
-  cam.dist=gfx.portrait?10:14;
+  cam.dist=gfx.portrait?14:18;
   bw=Math.max(64,Math.round(W/7));bh=Math.max(64,Math.round(H/7));
   bloomCv.width=bw;bloomCv.height=bh;
   mkVignette();

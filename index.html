@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#05060f">
-<meta name="description" content="SARKAÇ — gece şehrinde kementle binadan binaya sallan. Pencere kırılmadan bir sonrakine at.">
+<meta name="theme-color" content="#10151b">
+<meta name="description" content="SARKAÇ — çatılarda koş, zıpla, eğil; düşerken kementinle pencerelere tutun.">
 <title>SARKAÇ</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -16,18 +16,30 @@
   <div class="sub"><i id="dm">0 m</i><i id="cn"><svg viewBox="0 0 24 24"><path d="M12 2l4 10-4 10-4-10z"/></svg><u id="cv">0</u></i></div>
   <div id="bs" class="best">REKOR 0</div>
 </div>
+<div id="controls" class="hide" aria-label="Oyun kontrolleri">
+  <div class="move-pad">
+    <button id="left" aria-label="Sola git">◀</button>
+    <button id="right" aria-label="Sağa git">▶</button>
+  </div>
+  <div class="action-pad">
+    <button id="crouch" aria-label="Eğil">EĞİL</button>
+    <button id="jump" aria-label="Zıpla">ZIPLA</button>
+    <button id="hook" aria-label="Kement at">KEMENT</button>
+  </div>
+</div>
 <div id="btns" class="hide">
   <button id="bp" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 <div id="toast"></div>
 
 <div id="ts" class="screen on">
-  <div class="logo"><h1>SARKAÇ</h1><p class="tag">gece · kement · boşluk</p></div>
+  <div class="logo"><h1>SARKAÇ</h1><p class="tag">çatı · parkur · kement</p></div>
   <div class="how">
-    <div><svg viewBox="0 0 48 48"><path d="M8 24h20M16 16l-8 8 8 8"/></svg><b>SOL</b><span>sol binaya at</span></div>
-    <div><svg viewBox="0 0 48 48"><path d="M40 24H20M32 16l8 8-8 8"/></svg><b>SAĞ</b><span>sağ binaya at</span></div>
+    <div><svg viewBox="0 0 48 48"><path d="M8 24h20M16 16l-8 8 8 8"/></svg><b>SOL / SAĞ</b><span>çatıda yön değiştir</span></div>
+    <div><svg viewBox="0 0 48 48"><path d="M24 6v26m-9-9 9 9 9-9"/></svg><b>ZIPLA</b><span>boşlukları aş</span></div>
+    <div><svg viewBox="0 0 48 48"><path d="M6 24h36M12 17l-6 7 6 7"/></svg><b>KEMENT</b><span>düşüşte pencereye tutun</span></div>
   </div>
-  <p class="rule">Pencere kırılmadan bir sonrakine at.<br>Aynı hizada pencere sırası varsa aynı yöne art arda dokun: tırman,<br>tepede karşı binaya fırla.</p>
+  <p class="rule">Koşu otomatik. Eğilerek alçak engellerin altından geç; zıplayarak<br>çatı boşluklarını ve havalandırmaları aş. Düşerken kement atıp kurtul.</p>
   <p class="go">Başlamak için dokun</p>
   <div class="foot"><i id="tb">REKOR 0</i><button id="bs1" class="link">Ayarlar</button></div>
 </div>
@@ -52,8 +64,8 @@
   <h2>AYARLAR</h2>
   <label class="tg"><span>Ses efektleri</span><input type="checkbox" id="o_sfx"><i></i></label>
   <label class="tg"><span>Müzik</span><input type="checkbox" id="o_mus"><i></i></label>
-  <label class="tg"><span>Ekran efektleri<small>sarsıntı, eğilme, hız çizgileri</small></span><input type="checkbox" id="o_fx"><i></i></label>
-  <label class="tg"><span>Parlama<small>neon ışık yayılımı</small></span><input type="checkbox" id="o_bl"><i></i></label>
+  <label class="tg"><span>Ekran efektleri<small>hafif kamera hareketleri ve hız izleri</small></span><input type="checkbox" id="o_fx"><i></i></label>
+  <label class="tg"><span>Parlama<small>isteğe bağlı yumuşak ışık yayılımı</small></span><input type="checkbox" id="o_bl"><i></i></label>
   <label class="tg"><span>Titreşim</span><input type="checkbox" id="o_vb"><i></i></label>
   <label class="tg"><span>Yüksek çözünürlük</span><input type="checkbox" id="o_hq"><i></i></label>
   <button id="bx" class="big">Tamam</button>

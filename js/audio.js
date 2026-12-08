@@ -34,6 +34,8 @@ au.play=function(n,a){
   if(!ac||!au.sfxOn)return;
   switch(n){
     case'throw':hiss(.16,.5,'bandpass',500,2600,2);tone('sawtooth',300,700,.1,.05);break;
+    case'jump':tone('triangle',190,430,.18,.16);hiss(.09,.16,'bandpass',500,1600,2);break;
+    case'land':tone('sine',110,55,.12,.2);hiss(.07,.12,'lowpass',420,150,1);break;
     case'hook':tone('sine',150,45,.22,.7);hiss(.07,.5,'highpass',1800,4000,1);tone('square',880,440,.05,.08);break;
     case'miss':hiss(.18,.28,'bandpass',1800,500,3);break;
     case'crack':{const p=a||1;hiss(.06,.55,'highpass',2500+p*800,5000,2);tone('square',380+p*220,300+p*160,.07,.12)}break;
