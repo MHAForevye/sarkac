@@ -20,7 +20,11 @@ function makeSeg(x,z,d,first){
   let u=first?36:20;
   while(u<s.len-16){
     u=2*Math.round(u/2);
-    const t=pick(['root','arch','block','block','gap','coin']),l=pick([-1,0,1]);
+    let t=first&&u===36?'swing':pick(['root','arch','block','block','gap','coin','swing','swing']);const l=pick([-1,0,1]);
+    if(t==='swing'){
+      if(u>s.len-32)t='root';
+      else{s.gaps.push([u,u+20,true]);for(let i=1;i<8;i++)s.coins.push({u:u+i*2.5,l:0,y:.9-2.2*Math.sin(Math.PI*i/8)});u+=20+(rnd(15,21)|0);continue}
+    }
     if(t==='gap')s.gaps.push([u,u+4]);
     else if(t==='block'){s.obs.push({t,u,l});if(Math.random()<.45)s.obs.push({t,u,l:pick([-1,0,1].filter(v=>v!==l))})}
     else if(t!=='coin')s.obs.push({t,u,l:0});
@@ -33,13 +37,17 @@ function makeSeg(x,z,d,first){
 function extend(){while(segs.length<4){const a=segs[segs.length-1],[x,z]=pos(a,a.len,0);segs.push(makeSeg(x,z,a.d+a.turn))}}
 function reset(){
   segs=[makeSeg(0,0,0,true)];extend();
-  P={u:0,l:0,lane:0,y:0,vy:0,slide:0,jbuf:0};speed=16;dist=0;coins=0;stumble=0;queued=false;yaw=heading=0;fallV=0;
+  P={hook:null,u:0,l:0,lane:0,y:0,vy:0,slide:0,jbuf:0};speed=16;dist=0;coins=0;stumble=0;queued=false;yaw=heading=0;fallV=0;
 }
 
 /* ---------- girdiler ---------- */
+const hanging=()=>P.hook&&P.u>=P.hook[0]-.5;
+const hookable=()=>!P.hook&&segs[0].gaps.find(q=>q[2]&&P.u>q[0]-speed*.6&&P.u<q[0]+2.5);
 function act(a){
   if(state!=='run')return;
-  const s=segs[0];
+  const s=segs[0],q=(a==='hook'||a==='up')&&hookable();
+  if(q){P.hook=q;beep(200,800,.18,.2,'sawtooth');return}
+  if(a==='hook'||(hanging()&&(a==='up'||a==='down')))return;
   if(a==='left'||a==='right'){
     const v=a==='left'?-1:1;
     if(v===s.turn&&s.len-P.u<speed*.8){queued=true;beep(420,700,.12,.12)}
@@ -47,7 +55,7 @@ function act(a){
   }else if(a==='up'){P.jbuf=.18}
   else{P.slide=.7;if(P.y>0)P.vy=-18;beep(240,90,.2,.1,'sawtooth')}
 }
-const KEY={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down'};
+const KEY={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down',KeyE:'hook',ShiftLeft:'hook'};
 addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(e.code==='Escape'||e.code==='KeyP'){pause();return}
@@ -57,7 +65,7 @@ addEventListener('keydown',e=>{
 let sw=null;
 cv.addEventListener('pointerdown',e=>{sw=[e.clientX,e.clientY]});
 cv.addEventListener('pointermove',e=>{if(!sw)return;const x=e.clientX-sw[0],y=e.clientY-sw[1];if(Math.max(Math.abs(x),Math.abs(y))<24)return;sw=null;act(Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down'))});
-addEventListener('pointerup',()=>sw=null);
+addEventListener('pointerup',()=>{if(sw)act('hook');sw=null});
 function start(){
   const A=window.AudioContext||window.webkitAudioContext;if(!ac&&A)ac=new A();if(ac)ac.resume();
   if(state!=='pause')reset();state='run';$('ov').classList.add('off');
@@ -81,13 +89,16 @@ function step(dt){
   P.l+=(P.lane*2-P.l)*Math.min(1,dt*16);
   P.slide-=dt;P.jbuf-=dt;stumble-=dt;
   if(P.jbuf>0&&P.y<=0){P.vy=11.5;P.y=.01;P.slide=0;P.jbuf=0;beep(260,520,.15,.12)}
-  if(P.y>0){P.vy-=34*dt;P.y=Math.max(0,P.y+P.vy*dt)}
+  if(hanging()){
+    const q=P.hook,t=Math.max(0,Math.min(1,(P.u-q[0])/20));P.y=-2.2*Math.sin(Math.PI*t);P.vy=0;P.slide=0;P.jbuf=0;
+    if(t>=1){P.hook=null;P.y=.01;P.vy=7;coins+=5;beep(500,1000,.2,.15)}
+  }else if(P.y>0){P.vy-=34*dt;P.y=Math.max(0,P.y+P.vy*dt)}
   if(queued&&P.u>=s.len){
     const n=segs[1],u=s.turn*P.l,l=-s.turn*(P.u-s.len);
     heading+=s.turn*Math.PI/2;segs.shift();extend();P.u=u;P.l=l;P.lane=0;queued=false;s=n;
   }
   if(P.u>s.len+2.8)return die('Köşeyi kaçırdın',true);
-  if(P.y<=0&&s.gaps.some(q=>P.u>q[0]+.3&&P.u<q[1]-.3))return die('Boşluğa düştün',true);
+  if(s.gaps.some(q=>q[2]?P.hook!==q&&P.u>q[0]+2.5&&P.u<q[1]-.3:!P.hook&&P.y<=0&&P.u>q[0]+.3&&P.u<q[1]-.3))return die('Boşluğa düştün',true);
   for(const o of s.obs){
     if(o.done||Math.abs(o.u-P.u)>.7)continue;
     if(o.t==='block'&&Math.abs(P.l-o.l*2)<1.4)return die('Sütuna çarptın');
@@ -145,6 +156,8 @@ function draw(){
     }});
     for(const c of s.coins)if(!c.got){const[x,z]=pos(s,c.u,c.l*2),p=cam(x,c.y,z);if(p[2]>1&&p[2]<90)things.push({z:p[2],f:()=>{
       const[a,b]=scr(p),r=.32*F/p[2];g.fillStyle='#ffc93c';g.strokeStyle='#a86f12';g.lineWidth=r*.22;g.beginPath();g.ellipse(a,b,r*Math.max(.2,Math.abs(Math.cos(time*5+c.u))),r,0,0,7);g.fill();g.stroke()}})}
+    for(const q of s.gaps)if(q[2])things.push({z:depth(s,q[0]+10,0),f:()=>{
+      for(const e of[-4.2,4.2])box(s,q[0]+10,e,-7,.7,16.3,.7,[120,98,66]);box(s,q[0]+10,0,9,9.4,.6,.7,[150,112,66])}});
     /* köşe duvarı: dönüşü uzaktan belli eder */
     things.push({z:depth(s,s.len+3.6,0),f:()=>box(s,s.len+3.6,0,-7,7.2,10,.8,[126,116,92])});
   });
@@ -166,14 +179,15 @@ function draw(){
 }
 function limb(c,w,...p){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke()}
 function runner(x,z){
-  const p=cam(x,P.y-(state==='dead'?(1-fallV)*0:0),z),[a,b]=scr(p),k=F/p[2],low=P.slide>0&&P.y<=0,r=Math.sin(time*speed*.85),air=P.y>0;
+  const p=cam(x,P.y-(state==='dead'?(1-fallV)*0:0),z),[a,b]=scr(p),k=F/p[2],low=P.slide>0&&P.y<=0,r=Math.sin(time*speed*.85),hang=hanging(),air=P.y>0||hang;
   if(state==='dead'&&fallV)return;
   const at=(dx,dy)=>[a+dx*k,b-dy*k];
   if(!air){g.fillStyle='#0004';g.beginPath();g.ellipse(a,b,.55*k,.16*k,0,0,7);g.fill()}
+  if(hang){const[x,w]=pos(segs[0],P.hook[0]+10,0),q=cam(x,9,w);if(q[2]>1)limb('#6b3f22',.07*k,at(0,2.15),scr(q))}
   const hip=low?.35:.85,top=low?.8:1.65;
   for(const e of[-1,1]){const lift=air?.4:Math.max(0,r*e)*.55;
     limb('#33404a',.2*k,at(e*.14,hip),at(e*.24,low?.18:.42+lift*.4),at(e*.18,low?.08:lift));
-    limb('#c98c62',.13*k,at(e*.28,top-.1),at(e*.52,top-.42),at(e*.46,top-.55-r*e*.3))}
+    limb('#c98c62',.13*k,at(e*.28,top-.1),...(hang?[at(e*.2,top+.25),at(0,2.15)]:[at(e*.52,top-.42),at(e*.46,top-.55-r*e*.3)]))}
   limb('#efe6d2',.46*k,at(0,hip+.05),at(0,top-.15));
   g.fillStyle='#4a3022';g.beginPath();g.arc(...at(0,top+.22),.23*k,0,7);g.fill();
   limb('#d9482f',.14*k,at(0,top),at(.25+r*.08,top-.3),at(.4+r*.15,top-.65));
@@ -192,7 +206,7 @@ function loop(t){
   yaw+=(heading-yaw)*Math.min(1,dt*13);
   draw();
   $('sc').textContent=score();$('dm').textContent=(dist|0)+' m';$('cn').textContent='● '+coins;
-  const s=segs[0];$('hint').textContent=state==='run'&&!queued&&s.len-P.u<speed*.8?(s.turn<0?'⮜':'⮞'):'';
+  const s=segs[0];$('hint').textContent=state!=='run'?'':hookable()?'Dokun!':!queued&&s.len-P.u<speed*.8?(s.turn<0?'⮜':'⮞'):'';
 }
 reset();requestAnimationFrame(loop);
 })();
