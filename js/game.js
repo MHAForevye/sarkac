@@ -82,14 +82,14 @@ const flies=new T.Points(fgeo,new T.PointsMaterial({size:.3,map:glowT,color:0xff
 const TH=[['GÜN BATIMI',0xd99a78,0x17294a,0x7d6488,0xf0b37c,0xffc27a,.95,.75],['GECE',0x1d2c4d,0x040817,0x152043,0x34497a,0x8fb0ff,.6,.55],['ŞAFAK',0xc7a0b4,0x33406e,0x9a7fae,0xffc4a0,0xffd0c0,.8,.72],['ÖĞLE',0xaed4d6,0x2f74b8,0x6fb0dc,0xcfeaf0,0xfff2d8,.95,.78]];
 const cur=TH[0].slice(1,6).map(c=>new T.Color(c)),tmp=new T.Color();
 function theme(dt,p){
-  const z=(dist/500)|0,t=TH[z%4],k=Math.min(1,dt*.9),hex=i=>'#'+cur[i].getHexString();
+  const bio=segs[0].bio|0,z=(dist/500)|0,t=bio?UNDER[bio-1]:TH[z%4],k=Math.min(1,dt*.9),hex=i=>'#'+cur[i].getHexString();
   if(z!==zone){zone=z;if(z&&state==='run')say(z*500+' m · '+t[0])}
   cur.forEach((c,i)=>c.lerp(tmp.set(t[i+1]),k));si+=(t[6]-si)*k;hi+=(t[7]-hi)*k;
   scene.fog.color.copy(cur[0]);sun.color.copy(cur[4]);sun.intensity=si;hemi.intensity=hi;halo.material.color.copy(cur[4]);
   fm[0].color.copy(cur[0]).multiplyScalar(.7);fm[1].color.copy(cur[0]).multiplyScalar(.82);
   ['low','top','mid','hor'].forEach((n,i)=>skyU[n].value.copy(cur[i]));skyU.night.value+=((z%4===1?1:0)-skyU.night.value)*k;skyU.t.value=time;rim.color.copy(cur[4]);fallT.offset.y=time*1.3;
   for(let i=0;i<FN*3;i+=3){for(const[j,c]of[[i,p.x],[i+2,p.z]]){if(fp[j]-c>30)fp[j]-=60;else if(c-fp[j]>30)fp[j]+=60}fp[i+1]+=Math.sin(time*3+i)*dt*.5}
-  fgeo.attributes.position.needsUpdate=true;flies.material.opacity=z%4===1?1:.55;
+  bioFx(bio);fgeo.attributes.position.needsUpdate=true;flies.material.opacity=z%4===1?1:.55;
   lines.style.opacity=state==='run'?Math.max(0,Math.min(.6,(speed-19)/16)):0;lines.style.transform=`scale(1.3) rotate(${(Math.random()*9)|0}deg)`;
 }
 /* gökyüzü (bulut, yıldız), ön ışık */
@@ -121,6 +121,7 @@ function decor(g,u,side){
 }
 function torch(g,x,z){box(g,M.wall,x,.6,z,.45,1.2,.45);mesh(g,G.cyl,M.gold,x,1.28,z,.6,.18,.6);const f=mesh(g,G.cone,M.flame,x,1.7,z,.45,.75,.45,0);f.userData.fl=rnd(0,9);f.userData.dyn=true;glow(g,0xff7a22,3,x,1.75,z);return f}
 function makeSeg(x,z,d,first){
+  const bio=((segN++/2)|0)%3;if(bio)return makeBio(x,z,d,bio);
   const s={x,z,d,a:d*PI/2,len:2*((rnd(36,58))|0),turn:pick([-1,1]),bridge:!first&&Math.random()<.3,blades:[],obs:[],coins:[],gaps:[],items:[],flames:[],g:new T.Group()},g=s.g;
   g.position.set(x,0,z);g.rotation.y=-s.a;scene.add(g);
   const coin=(u,l,y)=>{const m=mesh(g,G.coin,M.gold,l*2,y,-u,1,1,1,0);m.userData.dyn=true;s.coins.push({m,u})};
@@ -212,7 +213,7 @@ const bArms=[-1.15,1.15].map(x=>{const a=limb(beast,x,2,M.beast,M.beast,.9);a[0]
 for(let i=0;i<3;i++)box(beast,M.eye,0,1+i*.42,.78,.8-i*.18,.09,.09,0);glow(beast,0xff4a10,2.4,0,1.5,.9);
 
 function reset(){
-  segs.forEach(drop);segs=[makeSeg(0,0,0,true)];extend();
+  segs.forEach(drop);segN=combo=curBio=0;segs=[makeSeg(0,0,0,true)];extend();
   P={u:0,l:0,lane:0,y:0,vy:0,slide:0,jbuf:0,hook:null,fall:false,bz:12};
   speed=16;dist=coins=stumble=mag=shield=safe=shake=yaw=heading=0;queued=false;intro=2.6;pv.length=0;pp.fill(-99);
 }
@@ -263,6 +264,7 @@ function step(dt){
   if(queued&&P.u>=s.len){const u=s.turn*P.l,l=-s.turn*(P.u-s.len);heading+=s.turn*PI/2;drop(segs.shift());extend();P.u=u;P.l=l;P.lane=0;queued=false;s=segs[0]}
   if(P.u>s.len+2.8){die('Köşede duvara çarptın',true);P.fall=false;return}
   if(s.gaps.some(q=>q[2]?P.hook!==q&&P.u>q[0]+2.5&&P.u<q[1]-.3:!P.hook&&P.y<=0&&P.u>q[0]+.3&&P.u<q[1]-.3))return die('Uçuruma düştün',true);
+  mineStep(s,dt);if(state!=='run')return;
   for(const o of s.obs){
     if(o.done||Math.abs(o.u-P.u)>.7)continue;
     if(o.t==='block'&&Math.abs(P.l-o.l*2)<1.35){o.done=true;die('Putlara çarptın')}
@@ -290,6 +292,7 @@ function render(dt){
   squash=Math.max(0,squash-dt*5);body.scale.set(1+squash*.12,1-squash*.2,1+squash*.12);body.rotation.z=run?(P.l-P.lane*2)*.13:0;
   legs.forEach((L,i)=>{const a=Math.sin(t+i*PI);L[0].rotation.x=low?.2:hang?.5+i*.3:air?(i?1.1:-.3):run?a*.95:0;L[1].rotation.x=low?-.2:hang||air?-1.1:run?-Math.max(0,Math.cos(t+i*PI))*1.5:0});
   arms.forEach((A,i)=>{A[0].rotation.x=hang?PI*.95:air?1.8:run&&!low?-Math.sin(t+i*PI)*.9:0;A[0].rotation.z=(i?1:-1)*(air&&!hang?.5:.08);A[1].rotation.x=hang?0:1.2});
+  rideFx(s,dt,p,low,air);
   tail.forEach((m,i)=>{m.position.y=1.68+Math.sin(time*14-i)*.05*i;m.position.x=.1+Math.sin(time*9-i)*.04*i});
   bubble.visible=shield>0||safe>0;
   rope.visible=!!hang;
@@ -323,6 +326,78 @@ function loop(ms){
   $('sc').textContent=score();$('dm').textContent=(dist|0)+' m';$('cn').textContent=coins;
   $('pw').firstChild.style.width=Math.max(0,mag,shield)/9*100+'%';
   const s=segs[0];$('hint').textContent=state!=='run'?'':hookable()?'DOKUN!':!queued&&s.len-P.u<speed*.95?(s.turn<0?'❮❮':'❯❯'):'';
+}
+/* ===== kristal mağarası + maden hattı ===== */
+let segN=0,combo=0,curBio=0;
+const UNDER=[['KRİSTAL MAĞARASI',0x1c1236,0x080514,0x1c1236,0x2a1c4a,0xb4a0ff,.75,.85],['MADEN HATTI',0x2a170c,0x0c0704,0x2a170c,0x3a2210,0xffb060,.85,.8]];
+const cry=[0x66e8ff,0xc77dff,0x7dffa8].map(c=>new T.MeshPhongMaterial({color:c,emissive:c,emissiveIntensity:.5,flatShading:true}));
+M.cave=lam({color:0x55465c,flatShading:true});M.tnt=lam({color:0xc02a1e});M.iron=new T.MeshPhongMaterial({color:0x50545e,specular:0x999999,shininess:60});
+const mixed=a=>a.sort(()=>Math.random()-.5);
+function cart(p,bomb){
+  const c=new T.Group();p.add(c);box(c,M.iron,0,.38,0,1.5,.14,1.7);
+  for(const e of[-.75,.75]){box(c,M.wood,e,.74,0,.14,.66,1.7);box(c,M.iron,e,1.08,0,.18,.1,1.78)}
+  for(const e of[-.82,.82]){box(c,M.wood,0,.74,e,1.5,.66,.14);box(c,M.iron,0,1.08,e,1.6,.1,.18)}
+  for(const x of[-.55,.55])for(const z of[-.55,.55])mesh(c,G.cyl,M.metal,x,.24,z,.48,.14,.48).rotation.z=PI/2;
+  if(bomb){for(const[x,z]of[[-.36,-.3],[.36,-.3],[0,.34]]){mesh(c,G.cyl,M.tnt,x,1.05,z,.56,.95,.56);glow(c,0xffc040,.6,x,1.65,z)}glow(c,0xff2a10,2.8,0,1.2,0)}
+  return c;
+}
+const ride=cart(hero);
+function makeBio(x,z,d,bio){
+  const rail=bio===2,s={x,z,d,bio,a:d*PI/2,len:2*(rnd(42,60)|0),turn:pick([-1,1]),blades:[],obs:[],coins:[],gaps:[],items:[],flames:[],g:new T.Group()},g=s.g;
+  g.position.set(x,0,z);g.rotation.y=-s.a;scene.add(g);
+  const coin=(u,l,y)=>{const m=mesh(g,G.coin,M.gold,l*2,y,-u,1,1,1,0);m.userData.dyn=true;s.coins.push({m,u})};
+  for(let u=24;u<s.len-16;u+=rnd(15,19)|0){
+    const free=pick([-1,0,1]),bad=mixed([-1,0,1].filter(v=>v!==free)).slice(0,Math.random()<.5?1:2),r=Math.random(),Z=-u;
+    let jump=false;
+    if(r<.17){s.gaps.push([u,u+3.5]);jump=true}
+    else if(r<.32){s.obs.push({t:'arch',u});for(const e of[-3.4,3.4])box(g,M.wood,e,1.8,Z,.5,3.6,.5);box(g,M.wood,0,2.05,Z,7.3,1.3,.5);box(g,M.gold,0,1.45,Z,6.4,.14,.55)}
+    else if(rail)for(const l of bad){const m=cart(g,true);m.position.set(l*2,0,Z);s.obs.push({t:'bomb',u,l,m})}
+    else if(r<.46){s.obs.push({t:'root',u});mesh(g,G.taper,M.cave,0,.34,Z,.8,6.4,.8).rotation.z=PI/2;jump=true}
+    else for(const l of bad){const m=mesh(g,G.cone,M.cave,l*2,7.5,Z,1.3,2.2,1.3);m.rotation.x=PI;m.userData.dyn=true;s.obs.push({t:'stal',u,l,m});glow(g,0xff3020,1.8,l*2,.15,Z)}
+    for(let i=-3;i<=3;i++)coin(u+i*1.4,free,jump?.9+1.5*(1-i*i/9):.9);
+  }
+  let a=3;
+  for(const q of[...s.gaps,[s.len+3]]){const L=q[0]-a,c=-a-L/2;if(L>0){
+    box(g,rail?M.rock:M.cave,0,-.6,c,6.6,1,L,0);
+    if(rail){for(const l of[-2,0,2])for(const e of[-.55,.55])box(g,M.metal,l+e,.03,c,.1,.12,L,0);
+      for(let v=a+.5;v<q[0];v+=1.3)box(g,M.wood,0,-.07,-v,6.4,.08,.35,0)}
+  }a=q[1]}
+  for(let v=10;v<s.len-10;v+=4)for(const e of[-1,1]){
+    mesh(g,G.rock,M.cave,e*rnd(6.2,7.5),rnd(-3,2),-v,rnd(3,5),rnd(7,12),rnd(4,6),0);
+    if(Math.random()<.5){const w=rnd(.6,1.4);mesh(g,G.cone,M.cave,e*rnd(1,5),rnd(9,10.5),-v,w,rnd(1.5,3.5),w,0).rotation.x=PI}
+    if(!rail&&Math.random()<.4){const X=e*rnd(3.6,4.4),k=cry[Math.random()*3|0];mesh(g,G.cone,k,X,.5,-v,.6,rnd(1.4,2.8),.6,0).rotation.z=e*.35;glow(g,k.color.getHex(),2.6,X,1,-v)}
+    if(rail&&v%12<4){box(g,M.wood,e*3.7,3,-v,.45,6.4,.45);box(g,M.wood,0,6.2,-v,8,.4,.45,0);glow(g,0xffa030,2.4,e*3.35,4.4,-v)}
+  }
+  const Z=-s.len-4.4;box(g,M.cave,0,0,Z,9,13,2);
+  for(const e of[-1,1])box(g,M.gold,0,3+e*.55,Z+1.05,2,.4,.15,0).rotation.z=-e*s.turn*.7;
+  for(const e of[-3,3])s.flames.push(torch(g,e,Z+1.4));
+  bake(g);return s;
+}
+function mineStep(s,dt){
+  for(const o of s.obs){
+    if(o.done||!o.m)continue;
+    const bomb=o.t==='bomb',near=o.u-P.u,side=Math.abs(P.l-o.l*2);
+    if(bomb){if(near<45){o.u-=7*dt;o.m.position.z=-o.u}}
+    else if(near<speed*.85)o.m.position.y=Math.max(1.1,o.m.position.y-15*dt);
+    if(Math.abs(near)<(bomb?1.4:.8)&&side<1.2&&(!bomb||P.y<1.7)){
+      o.done=true;combo=0;
+      if(bomb){o.m.visible=false;burst(hero.position,0xff7a1a,90,9,12);burst(hero.position,0xffe08a,50,6,9);beep(120,30,.6,.5,'sawtooth');shake=.8}
+      die(bomb?'Bombalı vagon patladı!':'Sarkıt tepene indi');if(state!=='run')return;
+    }else if(near<-1.5){o.done=true;if(side<2.5){combo=Math.min(5,combo+1);coins+=combo;say('KIL PAYI x'+combo);beep(600,1200,.12,.15)}}
+  }
+}
+function rideFx(s,dt,p,low,air){
+  ride.visible=s.bio===2;if(!ride.visible)return;
+  body.rotation.set(low?.55:0,0,0);body.position.set(0,low?-.3:.22,0);
+  legs.forEach(L=>L[0].rotation.x=L[1].rotation.x=0);
+  arms.forEach(A=>{A[0].rotation.x=air?2.6:1;A[1].rotation.x=.4});
+  ride.rotation.z=(P.l-P.lane*2)*.18;
+  if(state==='run'&&!air&&Math.random()<dt*30)burst(p,0xffb03a,2,2.5,2);
+}
+function bioFx(bio){
+  const u=bio>0;sky.visible=far.visible=!u;scene.background=u?scene.fog.color:null;
+  scene.fog.near=u?18:30;scene.fog.far=u?85:105;
+  if(bio!==curBio){curBio=bio;if(state==='run')say(bio===2?'MADEN VAGONU! SAĞA SOLA KAÇ':bio?'KRİSTAL MAĞARASI':'KAYIP TAPINAK')}
 }
 reset();requestAnimationFrame(loop);
 })();
